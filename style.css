@@ -1,0 +1,85 @@
+:root {
+  --primary-purple: #7b2cbf; /* Deep Royal Purple */
+  --accent-blue: #5472f7;   /* Your original Blue */
+  --bg-dark: #1a1a1a;       /* Dark background for sections */
+  --light-gray: #f4f4f9;    /* Light background for contrast */
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--light-gray);
+  color: #333;
+  line-height: 1.6;
+}
+
+header {
+  background-color: white;
+  text-align: center;
+  padding: 40px 20px;
+  border-bottom: 4px solid var(--primary-purple);
+}
+
+header img {
+  height: 100px;
+  margin-bottom: 10px;
+}
+
+nav {
+  display: flex;
+  justify-content: center;
+  background: var(--primary-purple);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  padding: 10px;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  padding: 10px 20px;
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+}
+
+nav a:hover {
+  background: var(--accent-blue);
+  border-radius: 5px;
+}
+
+.container {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  margin-bottom: 30px;
+}
+
+h1, h2 {
+  color: var(--primary-purple);
+  text-align: center;
+}
+
+.btn {
+  display: inline-block;
+  background: var(--accent-blue);
+  color: white;
+  padding: 12px 25px;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: bold;
+  transition: transform 0.2s;
+}
+
+.btn:hover {
+  transform: scale(1.05);
+  background: var(--primary-purple);
+}
