@@ -1,0 +1,114 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Massage • SOAP notes</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#eff4f1;color:#183f40;font:15px/1.45 system-ui;max-width:1150px;padding:20px}
+header,nav,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}
+h1,h2{font:normal 32px Georgia;margin:4px 0 12px}h2{font-size:23px}small,label{font-weight:600;font-size:13px}small{letter-spacing:2px;color:#397568}
+section{background:white;padding:19px;border-radius:16px;margin:12px 0;border:1px solid #d6e2dd}
+button,input,textarea{font:inherit;color:inherit;background:white;border:1px solid #afc6bf;padding:9px;border-radius:8px}
+button{cursor:pointer;font-weight:600;font-size:14px}button:hover{background:#edf4ef}#save,button[aria-pressed=true]{background:#164f4a;color:white}
+input,textarea{width:100%;margin-top:5px;font:16px/1.4 system-ui;background:#fafcfb}textarea{resize:vertical;min-height:80px;field-sizing:content}
+.info,main{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}main{grid-template-columns:1fr 1fr}main section{margin:0 0 10px}
+b{display:inline-block;text-align:center;background:#e0eee7;border-radius:50%;width:33px;line-height:33px;margin-right:9px;font:600 17px/33px system-ui}
+p{font-size:14px;margin:6px 0;color:#496462}#status{color:#854621;font-weight:600}
+svg{width:100%;display:block;touch-action:none;cursor:crosshair;user-select:none}
+i{display:inline-block;border-radius:50%;width:12px;height:12px;margin-right:5px;border:1px solid white}
+@media(max-width:820px){main{display:block}.info{grid-template-columns:1fr 1fr}body{padding:8px}}
+</style>
+<header><div><small>MASSAGE THERAPY</small><h1>SOAP notes</h1></div>
+<nav><button id=fresh>New visit</button><button id=loadNote>Open visit</button><button id=save>Save visit as…</button></nav></header>
+<p>Download one unencrypted JSON file per visit. Check Downloads and reopen the file before starting another visit. No autosave.</p><input autocomplete=off type=file hidden id=pick>
+<p id=status role=status>Blank visit</p>
+<section class=info id=info></section>
+<main><div><section><h2>Muscle chart</h2>
+<p>Select a color and draw or tap. R and L refer to the client. The muscle outlines are schematic.</p>
+<div class=tools id=palette></div>
+<svg id=chart viewBox="0 0 500 535" aria-label="Front and back muscle map"></svg>
+<div class=tools><button id=undo>Undo</button><button id=redo>Redo</button><button id=clearMap>Clear chart</button></div>
+</section><section id=detail></section></div><div id=notes></div></main>
+<script>
+const el=id=>document.getElementById(id),fields={},today=()=>{let d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+function field(parent,key,title,type='text',hint=''){
+let l=document.createElement('label'),f=document.createElement(type==='area'?'textarea':'input');f.autocomplete='off';f.spellcheck=false
+l.textContent=title;f.id=key;f.autocomplete='off';f.spellcheck=false;f.placeholder=hint
+if(type==='area')f.rows=4;else f.type=type
+fields[key]=f;l.append(f);parent.append(l)}
+for(let a of [['client','Client name or ID'],['date','Visit date','date'],['time','Start time','time'],['minutes','Duration (minutes)','number'],['provider','Therapist / credentials'],['service','Session type'],['before','Pain before (0–10)'],['after','Pain after (0–10)']])field(el('info'),...a)
+fields.date.value=today()
+for(let [key,title,label,hint] of [
+['S','Subjective','Client report','Main concern, onset, symptoms, changes since last visit and goals'],
+['O','Objective','Observations and palpation','Posture, movement, range of motion, tissue texture and location'],
+['A','Assessment','Findings and response','Progress toward goals, changes during the session and client feedback'],
+['P','Plan','Next steps','Home care discussed, follow-up timing, focus for next visit and referrals']]){
+let s=document.createElement('section');s.innerHTML='<h2><b>'+key+'</b>'+title+'</h2>';el('notes').append(s);field(s,key,label,'area',hint)
+if(key==='O')field(s,'work','Treatment provided','area','Areas treated, techniques, pressure and positioning')}
+field(el('detail'),'consent','Consent, precautions and areas to avoid','area')
+field(el('detail'),'mapNotes','Chart notes','area','Side, muscle, sensation and details about your markings')
+field(el('notes'),'initials','Therapist initials')
+const chart=el('chart'),colors=['#c03937','#8052ac','#1869c3','#008163']
+let color=0,strokes=[],future=[],active=null,dirty=false
+function body(x,back){
+let outlines=[
+'M0 18 Q20 18 19 42 L17 54 Q12 67 0 69',
+'M12 60 L14 76 Q22 83 44 88 Q63 90 65 114 L76 166 Q87 182 90 205 L100 237 L113 251 L118 265 Q116 270 109 261 L105 258 L111 283 Q109 290 105 284 L96 268 L99 285 Q94 290 90 275 L85 257 L87 240 L65 199 Q59 187 59 170 L43 133 Q38 157 30 177 L38 215 Q49 243 44 284 L37 333 Q43 365 36 395 L25 468 L31 483 L43 497 Q43 505 12 502 L8 486 L11 467 L5 399 Q1 371 12 335 L3 285 L0 251',
+'M44 88 Q68 88 65 122 Q51 118 43 133 Q37 104 44 88',
+'M65 122 Q78 150 74 169 Q57 160 50 124',
+'M74 169 Q93 189 96 234 Q78 211 74 169 M74 169 Q57 170 67 193 L88 237',
+'M11 467 L25 468 M87 240 L100 237',
+...(back?[
+'M0 65 L12 66 Q13 81 44 88 Q12 113 0 158',
+'M42 93 Q17 104 13 134 Q31 145 43 121 Z',
+'M0 158 L11 132 Q31 146 43 124 Q35 168 6 195 Z',
+'M6 195 L30 172 L37 214 Q16 205 0 223',
+'M0 223 Q20 198 39 218 Q56 251 30 262 Q4 266 0 251',
+'M7 264 Q30 275 16 330 Q9 316 7 264 M35 261 Q49 272 33 334 L21 321 Z',
+'M12 335 Q23 323 37 336 L26 353 Z',
+'M21 346 Q-4 365 15 407 Q26 396 21 346 M26 348 Q48 373 30 406 Q19 393 26 348 M15 407 L18 464 L30 406'
+]:[
+'M0 69 L14 76 L5 91 L0 86 M5 91 L44 88',
+'M2 94 Q31 83 43 124 Q19 140 2 125 Z',
+'M2 132 Q24 127 18 155 L2 154 Z M2 158 L18 159 L16 180 L2 181 Z M2 185 L16 184 L12 207 L2 211 Z',
+'M22 134 L40 136 L30 176 L17 190 Z M16 195 L31 181 L36 211 L0 245',
+'M37 216 Q16 248 12 320 Q0 271 3 245 Z',
+'M35 226 Q46 268 24 322 Q10 293 35 226 M40 235 Q54 272 33 324 L27 313',
+'M13 327 Q25 318 36 329 L30 347 L19 347 Z',
+'M20 351 Q31 364 20 462 L13 395 Z M32 349 Q48 375 24 446 Z'
+])]
+return '<g transform="translate('+x+' 8)"><g fill="#f3e7d9" stroke="#806c5d" stroke-width="1.25" stroke-linejoin="round">'+[1,-1].map(k=>'<g transform="scale('+k+' 1)">'+outlines.map((d,j)=>'<path fill="'+(j<2?'#f5ebe1':j===5?'none':j%2?'#dfc5af':'#ead5c1')+'" d="'+d+'"/>').join('')+'</g>').join('')+'</g><g text-anchor="middle" fill="#234d48" font-size="15" font-weight="600"><text y="10">'+(back?'BACK':'FRONT')+'</text><text x="-90" y="101">'+(back?'L':'R')+'</text><text x="90" y="101">'+(back?'R':'L')+'</text></g></g>'}
+chart.innerHTML=body(125,false)+body(375,true)+'<g id="ink"></g>'
+;['Pain','Tension','Trigger point','Treated'].forEach((name,j)=>{
+let b=document.createElement('button');b.innerHTML='<i style="background:'+colors[j]+'"></i>'+name
+b.onclick=()=>{color=j;[...el('palette').children].forEach(c=>c.setAttribute('aria-pressed',c===b))}
+el('palette').append(b);if(!j)b.click()})
+function render(){el('ink').innerHTML=strokes.map(([c,p])=>'<path fill="none" stroke="'+colors[c]+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".82" d="M'+p.join(' L')+' l0.01 0"/>').join('')}
+function changed(){dirty=true;el('status').textContent='Unsaved changes'}
+document.oninput=changed
+function point(e){let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(chart.getScreenCTM().inverse());return [Math.round(p.x),Math.round(p.y)]}
+chart.onpointerdown=e=>{if(active!==null||e.button!==0)return;chart.setPointerCapture(e.pointerId);active=e.pointerId;future=[];strokes.push([color,[point(e)]]);render();changed()}
+chart.onpointermove=e=>{if(active===e.pointerId){strokes.at(-1)[1].push(point(e));render()}}
+chart.onlostpointercapture=e=>{if(active===e.pointerId)active=null}
+el('undo').onclick=()=>{if(strokes.length){future.push(strokes.pop());render();changed()}}
+el('redo').onclick=()=>{if(future.length){strokes.push(future.pop());render();changed()}}
+el('clearMap').onclick=()=>{if(confirm('Clear all chart marks?')){strokes=[];future=[];render();changed()}}
+const ok=()=>!dirty||confirm('Discard unsaved changes?')
+function apply(data,msg){for(let [k,f] of Object.entries(fields))f.value=data.fields[k]??'';strokes=data.marks;future=[];render();dirty=false;el('status').textContent=msg}
+el('fresh').onclick=()=>{if(ok())apply({fields:{date:today(),provider:fields.provider.value},marks:[]},'New visit • therapist retained')}
+const snapshot=()=>JSON.stringify({format:'MassageSOAP1',fields:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])),marks:strokes})
+el('save').onclick=async()=>{try{
+let a=document.createElement('a')
+a.download='SOAP-'+(fields.date.value||today())+'-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>n.toString(16).padStart(2,'0')).join('')+'.json'
+a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}))
+document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+el('status').textContent='Check Downloads for '+a.download+' then use Open visit to verify.'
+}catch(e){alert('Download failed. Keep this tab open.')}}
+el('loadNote').onclick=()=>{el('pick').value='';el('pick').click()}
+el('pick').onchange=async()=>{try{
+let h=el('pick').files[0];if(!h)return
+let raw=await h.text(),d=JSON.parse(raw)
+if(d.format!=='MassageSOAP1'||!Object.keys(fields).every(k=>typeof d.fields[k]==='string')||!Array.isArray(d.marks)||!d.marks.every(([c,p])=>Number.isInteger(c)&&c>=0&&c<4&&Array.isArray(p)&&p.length&&p.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite))))throw Error()
+if(raw!==snapshot()&&!ok())return;apply(d,'Opened • '+h.name)
+}catch(e){if(e.name!=='AbortError')alert('Unable to open. Choose a JSON visit saved by this form.')}}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+
+</script></html>
